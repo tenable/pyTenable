@@ -47,6 +47,15 @@ class TagsAPI(TIOEndpoint):
     This will contain all methods related to tags
     """
 
+    # Tenable supports these fields in tag rules but omits them from
+    # GET /tags/assets/filters.
+    _resource_tag_filterdefs = {
+        f'cloud.common.resource_tags.{field}': {
+            'operators': ['wc', 'nwc', 'exists', 'nexists'],
+        }
+        for field in ('key', 'value')
+    }
+
     _filterset_tags = {
         'value': {'operators': ['eq', 'match'], 'pattern': None, 'choices': None},
         'category_name': {
@@ -165,9 +174,9 @@ class TagsAPI(TIOEndpoint):
 
         if len(filters) > 0:
             # run the filters through the filter parser and update payload_filters
-            parsed_filters = self._parse_filters(filters, filterdefs, rtype='assets')[
-                'asset'
-            ]
+            parsed_filters = self._parse_filters(
+                filters, {**self._resource_tag_filterdefs, **filterdefs}, rtype='assets'
+            )['asset']
             payload_filters['asset'][filter_type] = parsed_filters
 
         return payload_filters
@@ -208,7 +217,11 @@ class TagsAPI(TIOEndpoint):
                     - ``('operating_system', 'match', ['Linux'])``
                     - ``('name', 'nmatch', 'home')``
 
-                Note that multiple values can be passed in list of string format
+                Note that multiple values can be passed in list of string format.
+                The cloud resource-tag fields ``cloud.common.resource_tags.key``
+                and ``cloud.common.resource_tags.value`` support ``wc``, ``nwc``,
+                ``exists``, and ``nexists``. For example,
+                ``('cloud.common.resource_tags.key', 'wc', 'team-*')``.
             filter_type (str, optional):
                 The filter_type operator determines how the filters are combined
                 together.  ``and`` will inform the API that all of the filter
@@ -482,7 +495,11 @@ class TagsAPI(TIOEndpoint):
                     - ``('operating_system', 'match', ['Linux'])``
                     - ``('name', 'nmatch', 'home')``
 
-                Note that multiple values can be passed in list of string format
+                Note that multiple values can be passed in list of string format.
+                The cloud resource-tag fields ``cloud.common.resource_tags.key``
+                and ``cloud.common.resource_tags.value`` support ``wc``, ``nwc``,
+                ``exists``, and ``nexists``. For example,
+                ``('cloud.common.resource_tags.key', 'wc', 'team-*')``.
             filter_type (str, optional):
                 The filter_type operator determines how the filters are combined
                 together.  ``and`` will inform the API that all of the filter
