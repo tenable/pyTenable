@@ -47,15 +47,10 @@ class TagsAPI(TIOEndpoint):
     This will contain all methods related to tags
     """
 
-    # Tenable supports these fields in tag rules but omits them from
-    # GET /tags/assets/filters.
-    _resource_tag_filterdefs = {
-        f'cloud.common.resource_tags.{field}': {
-            'operators': ['wc', 'nwc', 'exists', 'nexists'],
-        }
-        for field in ('key', 'value')
+    _filterdef_overloads = {
+      'cloud.common.resource_tags.key': {'operators': ['wc', 'nwc', 'exists', 'nexists']},
+      'cloud.common.resource_tags.value': {'operators': ['wc', 'nwc', 'exists', 'nexists']},
     }
-
     _filterset_tags = {
         'value': {'operators': ['eq', 'match'], 'pattern': None, 'choices': None},
         'category_name': {
