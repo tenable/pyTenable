@@ -2,6 +2,7 @@
 test tags
 """
 
+import json
 import uuid
 
 import pytest
@@ -522,6 +523,108 @@ def test_tags_create_success(tvm, tagvalue):
     check(tagvalue['access_control'], 'current_user_permissions', list)
     check(tagvalue['access_control'], 'defined_domain_permissions', list)
     # check(tagvalue, 'filters', str, allow_none=True)
+
+
+@pytest.mark.parametrize('operation', ['create', 'edit'])
+@pytest.mark.parametrize(
+    ('operator', 'value', 'serialized'),
+    [
+        ('wc', ['team-*', 'owner-*'], 'team-*,owner-*'),
+        ('nwc', 'team-*', 'team-*'),
+        ('exists', '', ''),
+        ('nexists', '', ''),
+    ],
+)
+@responses.activate
+def test_tags_cloud_resource_filters(tvm, operation, operator, value, serialized):
+    responses.add(
+        responses.GET, 'https://nourl/tags/assets/filters', json=TAGS_ASSETS_FILTERS
+    )
+    url = 'https://nourl/tags/values'
+    fields = ['cloud.common.resource_tags.key', 'cloud.common.resource_tags.value']
+    filters = [(field, operator, value) for field in fields]
+    expected = {
+        'asset': {
+            'and': [
+                {'field': field, 'operator': operator, 'value': serialized}
+                for field in fields
+            ]
+        }
+    }
+
+    if operation == 'create':
+        request = responses.post(url, json={})
+        tvm.tags.create('Example', 'cloud', filters=filters)
+    else:
+        url = f'{url}/{TAGS_VALUES["uuid"]}'
+        responses.get(url, json=TAGS_VALUES)
+        request = responses.put(url, json={})
+        tvm.tags.edit(TAGS_VALUES['uuid'], value='cloud', filters=filters)
+
+    assert request.call_count == 1
+    assert json.loads(request.calls[0].request.body)['filters'] == expected
+
+
+@responses.activate
+def test_tags_use_api_definition_for_discovered_resource_filter(tvm):
+    key_field = 'cloud.common.resource_tags.key'
+    value_field = 'cloud.common.resource_tags.value'
+    responses.get(
+        'https://nourl/tags/assets/filters',
+        json={
+            'filters': [
+                *TAGS_ASSETS_FILTERS['filters'],
+                {
+                    'name': key_field,
+                    'operators': ['eq'],
+                    'control': {'regex': '^team-[a-z]+$'},
+                },
+            ]
+        },
+    )
+    request = responses.post('https://nourl/tags/values', json={})
+
+    tvm.tags.create(
+        'Example',
+        'cloud',
+        filters=[
+            (key_field, 'eq', 'team-blue'),
+            (value_field, 'wc', 'owner-*'),
+            ('ipv4', 'eq', '192.168.0.1'),
+        ],
+    )
+
+    with pytest.raises(UnexpectedValueError, match='filter_operator'):
+        tvm.tags.create('Example', 'cloud', filters=[(key_field, 'wc', 'team-blue')])
+    with pytest.raises(UnexpectedValueError, match='filter_value'):
+        tvm.tags.create('Example', 'cloud', filters=[(key_field, 'eq', 'owner-blue')])
+
+    assert request.call_count == 1
+    assert json.loads(request.calls[0].request.body)['filters'] == {
+        'asset': {
+            'and': [
+                {'field': key_field, 'operator': 'eq', 'value': 'team-blue'},
+                {'field': value_field, 'operator': 'wc', 'value': 'owner-*'},
+                {'field': 'ipv4', 'operator': 'eq', 'value': '192.168.0.1'},
+            ]
+        }
+    }
+
+
+@pytest.mark.parametrize(
+    ('field', 'operator'),
+    [
+        ('cloud.common.resource_tags.key', 'eq'),
+        ('ipv4', 'wc'),
+        ('cloud.common.resource_tags.unknown', 'wc'),
+    ],
+)
+@responses.activate
+def test_tags_reject_unsupported_resource_filters(tvm, field, operator):
+    responses.get('https://nourl/tags/assets/filters', json=TAGS_ASSETS_FILTERS)
+
+    with pytest.raises(UnexpectedValueError):
+        tvm.tags.create('Example', 'cloud', filters=[(field, operator, 'team-*')])
 
 
 @responses.activate
