@@ -47,10 +47,16 @@ class TagsAPI(TIOEndpoint):
     This will contain all methods related to tags
     """
 
+    # Fallbacks for fields missing from the asset tag filter discovery response.
     _filterdef_overloads = {
-      'cloud.common.resource_tags.key': {'operators': ['wc', 'nwc', 'exists', 'nexists']},
-      'cloud.common.resource_tags.value': {'operators': ['wc', 'nwc', 'exists', 'nexists']},
+        'cloud.common.resource_tags.key': {
+            'operators': ['wc', 'nwc', 'exists', 'nexists']
+        },
+        'cloud.common.resource_tags.value': {
+            'operators': ['wc', 'nwc', 'exists', 'nexists']
+        },
     }
+
     _filterset_tags = {
         'value': {'operators': ['eq', 'match'], 'pattern': None, 'choices': None},
         'category_name': {
@@ -170,9 +176,7 @@ class TagsAPI(TIOEndpoint):
         if len(filters) > 0:
             # run the filters through the filter parser and update payload_filters
             parsed_filters = self._parse_filters(
-                filters,
-                {**self._filterdef_overloads, **filterdefs},
-                rtype='assets'
+                filters, {**self._filterdef_overloads, **filterdefs}, rtype='assets'
             )['asset']
             payload_filters['asset'][filter_type] = parsed_filters
 
