@@ -170,7 +170,9 @@ class TagsAPI(TIOEndpoint):
         if len(filters) > 0:
             # run the filters through the filter parser and update payload_filters
             parsed_filters = self._parse_filters(
-                filters, {**self._resource_tag_filterdefs, **filterdefs}, rtype='assets'
+                filters,
+                {**self._filterdef_overloads, **filterdefs},
+                rtype='assets'
             )['asset']
             payload_filters['asset'][filter_type] = parsed_filters
 
