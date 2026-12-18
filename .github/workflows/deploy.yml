@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
 
       - name: Install UV
-        uses: astral-sh/setup-uv@7a047e608db84b3d8c06cd9a7c7dcc9c355c18e
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
           python-version: 3.14
 
@@ -29,7 +29,7 @@ jobs:
       # Add Smoke testing here at some point.
 
       - name: Upload Artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: dist
           path: dist/
@@ -44,18 +44,18 @@ jobs:
       id-token: write
     steps:
       - name: Install UV
-        uses: astral-sh/setup-uv@7a047e608db84b3d8c06cd9a7c7dcc9c355c18e
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
           enable-cache: false
 
       - name: Download distributions artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: dist
           path: dist/
 
       - name: Generate PEP 740 attestations
-        uses: astral-sh/attest-action@f589a42a7efb6fe400b4f400de60b4bc90390027
+        uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5
 
       - name: Publish
         run: uv publish
