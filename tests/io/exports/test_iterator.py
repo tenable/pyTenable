@@ -2,7 +2,9 @@
 Testing the exports iterator
 """
 
+import json
 import re
+import sys
 
 import pytest
 import responses
@@ -106,9 +108,38 @@ def test_empty_chunk(api):
         version=None,
         uuid='01234567-89ab-cdef-0123-4567890abcde',
     )
-    for _ in export:
-        pass
-    export.count == 0
+    assert list(export) == []
+
+
+@responses.activate
+def test_many_empty_chunks_before_populated_chunk(api):
+    last_chunk = sys.getrecursionlimit() + 1
+    chunk_ids = list(range(1, last_chunk + 1))
+    records = [{'name': 'last record'}]
+    downloaded = []
+
+    responses.add(
+        responses.GET,
+        URL_STATUS,
+        json={'status': 'FINISHED', 'chunks_available': chunk_ids},
+    )
+
+    def download_chunk(request):
+        chunk_id = int(request.url.rsplit('/', 1)[-1])
+        downloaded.append(chunk_id)
+        payload = records if chunk_id == last_chunk else []
+        return 200, {'Content-Type': 'application/json'}, json.dumps(payload)
+
+    responses.add_callback(responses.GET, URL_CHUNK, callback=download_chunk)
+    export = ExportsIterator(
+        api,
+        type='assets',
+        version=None,
+        uuid='01234567-89ab-cdef-0123-4567890abcde',
+    )
+
+    assert list(export) == records
+    assert downloaded == chunk_ids
 
 
 def test_iterator_wait(export_request, api):

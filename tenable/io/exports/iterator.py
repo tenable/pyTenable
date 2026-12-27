@@ -164,23 +164,15 @@ class ExportsIterator(APIIterator):
 
     def _get_page(self):
         """
-        Gets the next chunk of data for the iterator
+        Gets the next non-empty chunk of data for the iterator.
         """
-        # We need to update the chunk queue and raise a stop iteration exception if
-        # there is nothing left to process.
-        self._get_chunks()
-
-        # Now to take the first chunk off the local queue, move it to the processed
-        # list, and store the chunk id
-        self.chunk_id = self.chunks.pop(0)
-        self.processed.append(self.chunk_id)
-        self.page = self._get_chunk_data(self.type, self.uuid, self.chunk_id)
-
-        # If the chunk of data is empty, then we will call ourselves to get the
-        # next page of data. This allows us to properly handle empty chunks of
-        # data.
-        if len(self.page) < 1:
-            self._get_page()
+        while True:
+            self._get_chunks()
+            self.chunk_id = self.chunks.pop(0)
+            self.processed.append(self.chunk_id)
+            self.page = self._get_chunk_data(self.type, self.uuid, self.chunk_id)
+            if self.page:
+                return
 
     def next(self):
         """
