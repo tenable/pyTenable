@@ -171,7 +171,7 @@ class ExportsIterator(APIIterator):
             self.chunk_id = self.chunks.pop(0)
             self.processed.append(self.chunk_id)
             self.page = self._get_chunk_data(self.type, self.uuid, self.chunk_id)
-            if self.page:
+            if len(self.page) > 0:
                 return
 
     def next(self):
