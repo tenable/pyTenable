@@ -285,8 +285,8 @@ class ExclusionsAPI(TIOEndpoint):
             start_time (datetime, optional): When the exclusion should start.
             end_time (datetime, optional): When the exclusion should end.
             timezone (str, optional):
-                The timezone to use for the exclusion.  The default if none is
-                specified is to use UTC.
+                The timezone to use for the exclusion.  If none is specified,
+                the timezone already set on the exclusion is kept.
             frequency (str, optional):
                 The frequency of the rule. The string inputted will be upcased.
                 Valid values are: *ONETIME, DAILY, WEEKLY, MONTHLY, YEARLY*.
@@ -411,7 +411,11 @@ class ExclusionsAPI(TIOEndpoint):
                 )
 
             payload['schedule']['timezone'] = self._check(
-                'timezone', timezone, str, choices=self._api._tz, default='Etc/UTC'
+                'timezone',
+                timezone,
+                str,
+                choices=self._api._tz,
+                default=payload['schedule'].get('timezone') or 'Etc/UTC',
             )
 
         if network_id:

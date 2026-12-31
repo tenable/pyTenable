@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 import responses
+from responses.matchers import json_params_matcher
 
 from tenable.errors import (
     BadRequestError,
@@ -2959,3 +2960,30 @@ def test_exclusion_import_exclusion(tvm):
     finally:
         # remove created file
         os.remove(filename)
+
+
+@responses.activate
+@pytest.mark.parametrize(
+    'stored, kwargs, expected',
+    [
+        ('America/New_York', {}, 'America/New_York'),
+        ('America/New_York', {'timezone': 'Africa/Abidjan'}, 'Africa/Abidjan'),
+        (None, {}, 'Etc/UTC'),
+    ],
+)
+def test_exclusions_edit_timezone(tvm, exclusion, stored, kwargs, expected):
+    """
+    test that the stored timezone is only changed when a new one is passed.
+    """
+    url = f'https://nourl/exclusions/{exclusion["id"]}'
+    exclusion['schedule']['timezone'] = stored
+    responses.get(url, json=exclusion)
+    responses.get('https://nourl/scans/timezones', json=SCANS_TIMEZONES)
+    changed = {
+        **exclusion,
+        'name': 'New Name',
+        'schedule': {**exclusion['schedule'], 'timezone': expected},
+    }
+    responses.put(url, json=changed, match=[json_params_matcher(changed)])
+    resp = tvm.exclusions.edit(exclusion['id'], name='New Name', **kwargs)
+    assert resp['schedule']['timezone'] == expected
