@@ -85,7 +85,7 @@ class GraphQLIterator(APIIterator):
         if self.next_token:
             kwargs['startAt'] = self.next_token
             kwargs['iterator'] = None
-        elif not self.next_token and self.page_count > 0:
+        elif not self.next_token and self.num_pages > 0:
             raise StopIteration()
         resp = self._api.query(self.query, **kwargs)
         if not isinstance(resp, dict):
