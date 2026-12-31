@@ -63,30 +63,28 @@ class VulnsAPI(GraphQLEndpoint):
 
 
 class CloudSecurityVulnIterator(GraphQLIterator):
-    pidx: int = 0
-    sidx: int = 0
-    vidx: int = 0
+    def _transform(self, data):
+        """
+        Flattens the assets in the page into one item for each vulnerability.
+        """
+        return [
+            {
+                'Asset': {k: v for k, v in asset.items() if k != 'Software'},
+                'Software': {
+                    k: v for k, v in software.items() if k != 'Vulnerabilities'
+                },
+                'Vulnerability': vulnerability,
+            }
+            for asset in super()._transform(data)
+            for software in asset['Software'] or []
+            for vulnerability in software['Vulnerabilities'] or []
+        ]
 
-    def _increment_counters(self):
-        self.count += 1
-        self.page_count += 1
-        vlen = len(self.page[self.pidx]['Software'][self.sidx]['Vulnerabilities'])
-        slen = len(self.page[self.pidx]['Software'])
-
-        self.vidx += 1
-        if self.vidx >= vlen:
-            self.vidx = 0
-            self.sidx += 1
-        if self.sidx >= slen:
-            self.sidx = 0
-            self.pidx += 1
-
-    def _get_next_item(self):
-        asset = self.page[self.pidx]
-        software = asset['Software'][self.sidx]
-        vulnerability = software['Vulnerabilities'][self.vidx]
-        return {
-            'Asset': {k: v for k, v in asset.items() if k != 'Software'},
-            'Software': {k: v for k, v in software.items() if k != 'Vulnerabilities'},
-            'Vulnerability': vulnerability
-        }
+    def _get_page(self):
+        """
+        Fetches the next page of data that has at least one vulnerability.  A
+        page of assets without any vulnerabilities isn't the end of the data.
+        """
+        super()._get_page()
+        while not self.page and self.next_token:
+            super()._get_page()
