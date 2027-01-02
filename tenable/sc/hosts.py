@@ -41,19 +41,19 @@ class HostsAPI(SCEndpoint):
         Args:
             fields (list[str], optional):
                 What fields should be returned in the response.
-            limit (int, 1000):
-                How many hosts should be returned?
-            offset (int, 0):
-                At what index should
+            limit (int, optional):
+                Maximum number of hosts per page. Defaults to 10000.
+            offset (int, optional):
+                Index of the first host to return. Defaults to 0.
             pages (int, optional):
                 The maximum number of pages to return for the iterator.
-            pagination (bool, False):
-                Should pagination be used?
+            pagination (bool, optional):
+                Whether to enable pagination. Defaults to True.
             return_json (bool, False):
                 Should we return the json response instead of an iterator?
 
         Response:
-            The response will be either the HostResultsIterator to handle
+            The response will be either the HostsResultsIterator to handle
             pagination of the data (preferred) or the raw response from the
             API (if return_json is set to `True`).
 
@@ -114,32 +114,33 @@ class HostsAPI(SCEndpoint):
         Retrieve the list of hosts from the system.
 
         Args:
-            filters (list[tuple[str, str, str]], optional):
-                List of search filter tuples.
+            *filters (tuple[str, str, str]):
+                Pass each (property, operator, value) tuple as a separate
+                positional argument.
             filter_type (Literal['and', 'or'], optional):
                 The filtering boolean logic to use for multiple filters.  If left
                 unspecified it defaults to `and`.
             fields (list[str], optional):
                 What fields should be returned in the response.
-            limit (int, 1000):
-                How many hosts should be returned?
-            offset (int, 0):
-                At what index should
+            limit (int, optional):
+                Maximum number of hosts per page. Defaults to 10000.
+            offset (int, optional):
+                Index of the first host to return. Defaults to 0.
             pages (int, optional):
                 The maximum number of pages to return for the iterator.
-            pagination (bool, False):
-                Should pagination be used?
+            pagination (bool, optional):
+                Whether to enable pagination. Defaults to True.
             return_json (bool, False):
                 Should we return the json response instead of an iterator?
 
         Response:
-            The response will be either the HostResultsIterator to handle
+            The response will be either the HostsResultsIterator to handle
             pagination of the data (preferred) or the raw response from the
             API (if return_json is set to `True`).
 
         Examples:
 
-            >>> for host in sc.hosts.search(filters=[('ip', 'eq', '1.2.3.4')]):
+            >>> for host in sc.hosts.search(('ip', 'eq', '192.0.2.1')):
             ...     print(host)
         """
         if not fields:
@@ -204,8 +205,8 @@ class HostsAPI(SCEndpoint):
 
         Args:
             host_uuid (str): The Host UUID to modify
-            reasonings (list[int], optional):
-                The list of reasoning objects noting why the score was changed
+            reasoning (list[int], optional):
+                IDs of the reasons for changing the score.
             score (int, optional):
                 The updated ACR score
             notes (str, optional):
@@ -217,10 +218,10 @@ class HostsAPI(SCEndpoint):
             The updated host object.
 
         Example:
-            >>> sc.host.update_acr(
-            ...     host_uuid='12345678-1234-1234-123456789012',
+            >>> sc.hosts.update_acr(
+            ...     host_uuid='12345678-1234-4123-8123-123456789012',
             ...     score=7,
-            ...     reasonings=[4],
+            ...     reasoning=[4],
             ...     notes='Why we changed this score...',
             ... )
         """
